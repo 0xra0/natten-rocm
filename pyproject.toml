@@ -5,6 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "natten-rocm"
 version = "0.21.0"
+requires-python = ">=3.10"
 description = "Drop-in replacement for NATTEN on AMD ROCm (gfx1030 / RDNA2) using PyTorch FlexAttention and pure-torch fallback."
 readme = "README.md"
 authors = [
