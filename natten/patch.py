@@ -23,6 +23,13 @@ def install(backend: str = "auto"):
     if backend == "auto":
         backend = "flex" if is_flex_available() else "shim"
 
+    # Re-entrant: callers (Trellis2 loads NAF twice, tests repeat) may re-import the already
+    # patched module from sys.modules and call install() again. Keep install reachable on the
+    # patched module and short-circuit when the same backend is already active.
+    _prev = sys.modules.get("natten")
+    if _prev is not None and getattr(_prev, "_rocm_patched", False) and getattr(_prev, "_backend", None) == backend:
+        return _prev
+
     mod = types.ModuleType("natten")
     mod.__spec__ = importlib.machinery.ModuleSpec("natten", loader=None)
     mod.__version__ = "0.21.0"
@@ -47,6 +54,9 @@ def install(backend: str = "auto"):
         "set_floating_point_ops_mode",
     ):
         setattr(mod, name, lambda *a, **k: None)
+
+    mod._rocm_patched = True
+    mod.install = install  # repeat install() through the patched module itself
 
     if backend == "flex":
         mod._backend = "flex"
